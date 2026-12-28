@@ -1,4 +1,4 @@
-# Grrrrrrain
+# Grrrrrrain (v. 0.1)
 
 A browser-based granular synthesizer built with the Web Audio API.
 No build step, no dependencies — one HTML file.
