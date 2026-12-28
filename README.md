@@ -5,7 +5,7 @@ No build step, no dependencies — one HTML file.
 
 ## Live Demo
 
-https://<your-username>.github.io/<your-repo>/
+https://drugaddictface.github.io/grrrrrrrain/
 
 ## Features
 
