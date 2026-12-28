@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grrrrrrrain</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0a0a0a;--panel:#101010;--line:#1e1e1e;--line2:#2a2a2a;--txt:#d8d8d8;--dim:#6a6a6a;--acc:#b8ff3c;--accd:#7aa32a;--warn:#ff5a3c}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"SF Mono","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.02em;-webkit-font-smoothing:antialiased}
+  body{display:flex;flex-direction:column;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
+  .logo{font-size:13px;font-weight:600;letter-spacing:.18em;color:var(--acc)}
+  nav{display:flex;gap:2px;flex-wrap:wrap}
+  nav button{background:none;border:none;color:var(--dim);padding:8px 12px;font:inherit;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;font-size:10px;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+  nav button:hover{color:var(--txt)}
+  nav button.active{color:var(--acc);border-bottom-color:var(--acc)}
+  main{flex:1;padding:20px;max-width:1080px;width:100%;margin:0 auto}
+  .page{display:none}.page.active{display:block}
+  .transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:6px;margin-bottom:20px;background:var(--panel)}
+  .sep{width:1px;height:22px;background:var(--line2);margin:0 4px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--txt);padding:7px 12px;border-radius:4px;letter-spacing:.06em;font-size:11px;transition:all .15s}
+  button:hover:not(:disabled){border-color:var(--accd);color:var(--acc)}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  button.primary{border-color:var(--accd);color:var(--acc)}
+  button.primary:hover:not(:disabled){background:var(--acc);color:#000}
+  button.danger{border-color:#5a2a22;color:var(--warn)}
+  button.danger:hover:not(:disabled){background:var(--warn);color:#000}
+  button.on{background:var(--acc);color:#000;border-color:var(--acc)}
+  .drop{border:1px dashed var(--line2);border-radius:6px;padding:22px;text-align:center;color:var(--dim);cursor:pointer;transition:all .15s;margin-bottom:14px;font-size:11px;letter-spacing:.06em}
+  .drop:hover{border-color:var(--accd);color:var(--txt)}
+  .drop.hover{border-color:var(--acc);color:var(--acc)}
+  .drop.loaded{border-color:var(--accd);color:var(--accd)}
+  #waveWrap{position:relative;margin-bottom:20px}
+  #wave{width:100%;height:90px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:crosshair}
+  #waveInfo{position:absolute;top:8px;left:10px;font-size:10px;color:var(--dim);pointer-events:none}
+  #waveInfo b{color:var(--acc);font-weight:500}
+  .section{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:16px 18px;margin-bottom:16px}
+  .section h3{margin:0 0 14px;font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:8px}
+  .section h3::after{content:"";flex:1;height:1px;background:var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 22px}
+  .ctrl{display:flex;flex-direction:column;gap:5px}
+  .ctrl label{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px}
+  .val{color:var(--acc);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:var(--line2);border-radius:2px;outline:none;margin:6px 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--acc);cursor:pointer;border:none;transition:transform .1s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--acc);cursor:pointer;border:none}
+  select{background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:4px;padding:6px 8px;font:inherit;font-size:11px;letter-spacing:.04em;cursor:pointer}
+  select:focus{outline:none;border-color:var(--accd)}
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:11px;color:var(--txt);letter-spacing:.04em;user-select:none}
+  .switch input{display:none}
+  .switch .track{width:30px;height:16px;border-radius:10px;background:var(--line2);position:relative;transition:background .15s;flex-shrink:0}
+  .switch .track::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dim);transition:all .15s}
+  .switch input:checked+.track{background:var(--accd)}
+  .switch input:checked+.track::after{left:16px;background:var(--acc)}
+  .hint{font-size:10px;color:var(--dim);line-height:1.6;letter-spacing:.03em;margin-top:6px}
+  .preset-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:28px}
+  .preset-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line2);border-radius:4px;font-size:11px;cursor:pointer;transition:all .15s;background:var(--panel)}
+  .preset-chip:hover{border-color:var(--accd);color:var(--acc)}
+  .preset-chip .del{color:var(--dim);font-size:14px;line-height:1;padding:0 2px;border-radius:3px}
+  .preset-chip .del:hover{color:var(--warn)}
+  .docs h2{font-size:13px;color:var(--acc);letter-spacing:.12em;text-transform:uppercase;margin:24px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .docs h2:first-child{margin-top:0}
+  .docs table{width:100%;border-collapse:collapse;margin-bottom:8px}
+  .docs th,.docs td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-size:11px;vertical-align:top}
+  .docs th{color:var(--dim);font-weight:500;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+  .docs td:first-child{color:var(--acc);font-weight:500;white-space:nowrap}
+  .docs td.ru{color:var(--dim)}
+  .docs p{font-size:11px;color:var(--dim);line-height:1.7;margin:6px 0}
+  footer{padding:8px 20px;border-top:1px solid var(--line);font-size:10px;color:var(--dim);letter-spacing:.06em;display:flex;justify-content:space-between}
+  footer b{color:var(--acc);font-weight:500}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:100}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:20px;max-width:420px;width:90%}
+  .modal h4{margin:0 0 12px;font-size:12px;letter-spacing:.1em;color:var(--acc);text-transform:uppercase}
+  .modal input[type=text]{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line2);border-radius:4px;padding:8px 10px;font:inherit;font-size:12px;margin-bottom:14px}
+  .modal input[type=text]:focus{outline:none;border-color:var(--accd)}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end}
+  @media(max-width:640px){header{flex-direction:column;gap:10px;align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Grrrrrrrain</div>
+  <nav id="nav"></nav>
+</header>
+<main>
+  <div class="page" data-page="core">
+    <div class="transport">
+      <button id="playBtn" class="primary" disabled>▶ Play</button>
+      <div class="sep"></div>
+      <button id="renderBtn" disabled>Export WAV</button>
+      <div class="sep"></div>
+      <span class="hint" id="transportHint" style="margin:0;">load a file to begin</span>
+    </div>
+    <div class="drop" id="drop">Drop audio file or click to browse</div>
+    <input id="file" type="file" accept="audio/*,.wav" hidden>
+    <div id="waveWrap">
+      <canvas id="wave" width="1080" height="90"></canvas>
+      <div id="waveInfo">no file loaded</div>
+    </div>
+    <div class="section"><h3>Granular Core</h3>
+      <div class="grid">
+        <div class="ctrl"><label>Grain Size <span class="val" id="vSize">60 ms</span></label><input id="size" type="range" min="5" max="200" value="60" step="1"></div>
+        <div class="ctrl"><label>Density <span class="val" id="vDens">25 /s</span></label><input id="dens" type="range" min="1" max="120" value="25" step="1"></div>
+        <div class="ctrl"><label>Position <span class="val" id="vPos">0 %</span></label><input id="pos" type="range" min="0" max="100" value="0" step="0.1"></div>
+        <div class="ctrl"><label>Position Jitter <span class="val" id="vJit">5 %</span></label><input id="jit" type="range" min="0" max="50" value="5" step="1"></div>
+        <div class="ctrl"><label>Pitch <span class="val" id="vPitch">0 st</span></label><input id="pitch" type="range" min="-24" max="24" value="0" step="1"></div>
+        <div class="ctrl"><label>Pitch Jitter <span class="val" id="vPj">0 st</span></label><input id="pj" type="range" min="0" max="12" value="0" step="0.5"></div>
+        <div class="ctrl"><label>Pan <span class="val" id="vPan">0</span></label><input id="pan" type="range" min="-1" max="1" value="0" step="0.05"></div>
+        <div class="ctrl"><label>Window Shape</label><select id="win"><option value="linear">Linear</option><option value="hann" selected>Hann</option><option value="tri">Triangular</option></select></div>
+        <div class="ctrl"><label>Overlap <span class="val" id="vOv">1.0 x</span></label><input id="ov" type="range" min="0.25" max="4" value="1" step="0.05"></div>
+        <div class="ctrl"><label>Direction</label><select id="dir"><option value="fwd">Forward</option><option value="rev">Reverse</option><option value="rand">Random</option></select></div>
+        <div class="ctrl"><label>Spawn Mode</label><select id="spawn"><option value="reg" selected>Regular</option><option value="rand">Random</option><option value="poisson">Poisson</option></select></div>
+        <div class="ctrl"><label>Grain Count <span class="val" id="vGc">64</span></label><input id="gc" type="range" min="4" max="256" value="64" step="4"></div>
+        <div class="ctrl"><label class="switch"><input id="freeze" type="checkbox"><span class="track"></span>Freeze</label></div>
+        <div class="ctrl"><label class="switch"><input id="loop" type="checkbox" checked><span class="track"></span>Buffer Loop</label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" data-page="playback">
+    <div class="section"><h3>Transport</h3>
+      <div class="grid">
+        <div class="ctrl"><label>Time Stretch <span class="val" id="vTs">1.00 x</span></label><input id="ts" type="range" min="0.25" max="4" value="1" step="0.01"></div>
+        <div class="ctrl"><label>Playback Rate <span class="val" id="vPr">1.00 x</span></label><input id="pr" type="range" min="0.25" max="4" value="1" step="0.01"></div>
+        <div class="ctrl"><label class="switch"><input id="autoscan" type="checkbox"><span class="track"></span>Auto-Scan</label></div>
+        <div class="ctrl"><label>Scan Speed <span class="val" id="vSs">10 s</span></label><input id="ss" type="range" min="1" max="60" value="10" step="1"></div>
+      </div>
+      <div class="hint">Click or drag the waveform to scrub the position.</div>
+    </div>
+  </div>
+
+  <div class="page" data-page="effects">
+    <div class="section"><h3>Filter</h3><div class="grid">
+      <div class="ctrl"><label>Type</label><select id="ftype"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="ctrl"><label>Cutoff <span class="val" id="vCut">20000 Hz</span></label><input id="cut" type="range" min="100" max="20000" value="20000" step="10"></div>
+      <div class="ctrl"><label>Resonance <span class="val" id="vQ">0.7</span></label><input id="q" type="range" min="0.1" max="20" value="0.7" step="0.1"></div>
+    </div></div>
+    <div class="section"><h3>Reverb</h3><div class="grid">
+      <div class="ctrl"><label>Mix <span class="val" id="vRev">0 %</span></label><input id="rev" type="range" min="0" max="100" value="0" step="1"></div>
+      <div class="ctrl"><label>Size <span class="val" id="vRevSize">2.0 s</span></label><input id="revsize" type="range" min="0.2" max="6" value="2" step="0.1"></div>
+      <div class="ctrl"><label>Pre-delay <span class="val" id="vRevPre">0 ms</span></label><input id="revpre" type="range" min="0" max="150" value="0" step="1"></div>
+    </div></div>
+    <div class="section"><h3>Delay</h3><div class="grid">
+      <div class="ctrl"><label>Mix <span class="val" id="vDel">0 %</span></label><input id="del" type="range" min="0" max="100" value="0" step="1"></div>
+      <div class="ctrl"><label>Time <span class="val" id="vDelT">250 ms</span></label><input id="delt" type="range" min="20" max="1000" value="250" step="1"></div>
+      <div class="ctrl"><label>Feedback <span class="val" id="vDelF">30 %</span></label><input id="delf" type="range" min="0" max="90" value="30" step="1"></div>
+    </div></div>
+    <div class="section"><h3>Chorus</h3><div class="grid">
+      <div class="ctrl"><label>Mix <span class="val" id="vCho">0 %</span></label><input id="cho" type="range" min="0" max="100" value="0" step="1"></div>
+      <div class="ctrl"><label>Rate <span class="val" id="vChoR">1.5 Hz</span></label><input id="chor" type="range" min="0.1" max="10" value="1.5" step="0.1"></div>
+      <div class="ctrl"><label>Depth <span class="val" id="vChoD">2 ms</span></label><input id="chod" type="range" min="0.1" max="20" value="2" step="0.1"></div>
+    </div></div>
+    <div class="section"><h3>Distortion</h3><div class="grid">
+      <div class="ctrl"><label>Mix <span class="val" id="vDist">0 %</span></label><input id="dist" type="range" min="0" max="100" value="0" step="1"></div>
+      <div class="ctrl"><label>Drive <span class="val" id="vDrive">1.0</span></label><input id="drive" type="range" min="0.1" max="50" value="1" step="0.1"></div>
+    </div></div>
+    <div class="section"><h3>EQ</h3><div class="grid">
+      <div class="ctrl"><label>Low <span class="val" id="vEqL">0 dB</span></label><input id="eql" type="range" min="-12" max="12" value="0" step="0.5"></div>
+      <div class="ctrl"><label>Mid <span class="val" id="vEqM">0 dB</span></label><input id="eqm" type="range" min="-12" max="12" value="0" step="0.5"></div>
+      <div class="ctrl"><label>High <span class="val" id="vEqH">0 dB</span></label><input id="eqh" type="range" min="-12" max="12" value="0" step="0.5"></div>
+    </div></div>
+    <div class="section"><h3>Compressor</h3><div class="grid">
+      <div class="ctrl"><label>Threshold <span class="val" id="vCth">-24 dB</span></label><input id="cth" type="range" min="-60" max="0" value="-24" step="1"></div>
+      <div class="ctrl"><label>Ratio <span class="val" id="vCrat">4</span></label><input id="crat" type="range" min="1" max="20" value="4" step="0.5"></div>
+      <div class="ctrl"><label>Attack <span class="val" id="vCat">10 ms</span></label><input id="cat" type="range" min="0.1" max="100" value="10" step="0.1"></div>
+      <div class="ctrl"><label>Release <span class="val" id="vCre">200 ms</span></label><input id="cre" type="range" min="10" max="1000" value="200" step="1"></div>
+    </div></div>
+    <div class="section"><h3>Limiter & Stereo</h3><div class="grid">
+      <div class="ctrl"><label class="switch"><input id="lim" type="checkbox" checked><span class="track"></span>Limiter</label></div>
+      <div class="ctrl"><label>Stereo Width <span class="val" id="vWidth">100 %</span></label><input id="width" type="range" min="0" max="200" value="100" step="1"></div>
+    </div></div>
+  </div>
+
+  <div class="page" data-page="modulation">
+    <div class="section"><h3>LFO</h3><div class="grid">
+      <div class="ctrl"><label class="switch"><input id="lfo" type="checkbox"><span class="track"></span>Enable LFO</label></div>
+      <div class="ctrl"><label>Target</label><select id="lfotarget"><option value="pos">Position</option><option value="pitch">Pitch</option><option value="pan">Pan</option><option value="dens">Density</option><option value="size">Grain Size</option><option value="cut">Filter Cutoff</option></select></div>
+      <div class="ctrl"><label>Waveform</label><select id="lfowave"><option value="sine" selected>Sine</option><option value="tri">Triangle</option><option value="saw">Saw</option><option value="square">Square</option></select></div>
+      <div class="ctrl"><label>Rate <span class="val" id="vLfoR">0.5 Hz</span></label><input id="lfor" type="range" min="0.05" max="20" value="0.5" step="0.05"></div>
+      <div class="ctrl"><label>Depth <span class="val" id="vLfoD">0 %</span></label><input id="lfod" type="range" min="0" max="100" value="0" step="1"></div>
+    </div></div>
+    <div class="section"><h3>Random Modulation</h3><div class="grid">
+      <div class="ctrl"><label class="switch"><input id="rndmod" type="checkbox"><span class="track"></span>Enable Random</label></div>
+      <div class="ctrl"><label>Amount <span class="val" id="vRnd">0 %</span></label><input id="rnd" type="range" min="0" max="100" value="0" step="1"></div>
+      <div class="ctrl"><label>Rate <span class="val" id="vRndR">2 Hz</span></label><input id="rndr" type="range" min="0.1" max="20" value="2" step="0.1"></div>
+    </div></div>
+    <div class="section"><h3>Envelope (Master)</h3><div class="grid">
+      <div class="ctrl"><label>Attack <span class="val" id="vEnvA">10 ms</span></label><input id="enva" type="range" min="0" max="1000" value="10" step="1"></div>
+      <div class="ctrl"><label>Decay <span class="val" id="vEnvD">100 ms</span></label><input id="envd" type="range" min="0" max="1000" value="100" step="1"></div>
+      <div class="ctrl"><label>Sustain <span class="val" id="vEnvS">100 %</span></label><input id="envs" type="range" min="0" max="100" value="100" step="1"></div>
+      <div class="ctrl"><label>Release <span class="val" id="vEnvR">200 ms</span></label><input id="envr" type="range" min="0" max="2000" value="200" step="1"></div>
+    </div></div>
+  </div>
+
+  <div class="page" data-page="output">
+    <div class="section"><h3>Master</h3><div class="grid">
+      <div class="ctrl"><label>Master Gain <span class="val" id="vMaster">90 %</span></label><input id="master" type="range" min="0" max="100" value="90" step="1"></div>
+      <div class="ctrl"><label>Output Mode</label><select id="outmode"><option value="stereo" selected>Stereo</option><option value="mono">Mono</option></select></div>
+    </div></div>
+    <div class="section"><h3>WAV Export</h3><div class="grid">
+      <div class="ctrl"><label>Sample Rate</label><select id="srate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></div>
+      <div class="ctrl"><label>Bit Depth</label><select id="bdepth"><option value="16" selected>16-bit</option><option value="24">24-bit</option></select></div>
+      <div class="ctrl"><label>Duration <span class="val" id="vDur">5.0 s</span></label><input id="dur" type="range" min="1" max="30" value="5" step="0.5"></div>
+    </div>
+    <div class="hint">Offline render. Uses current parameter state.</div></div>
+    <div class="section"><h3>MIDI Learn</h3><div class="grid">
+      <div class="ctrl"><label class="switch"><input id="midi" type="checkbox"><span class="track"></span>Enable MIDI</label></div>
+      <div class="ctrl"><label>Status</label><div id="midiStatus" class="hint" style="margin-top:6px;">Not enabled</div></div>
+    </div>
+    <div class="hint">Requires Web MIDI (Chrome/Edge). Safari not supported.</div></div>
+  </div>
+
+  <div class="page" data-page="presets">
+    <div class="section"><h3>Session</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="savePreset" class="primary">Save Preset</button>
+        <button id="exportPreset">Export JSON</button>
+        <button id="importPreset">Import JSON</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+        <button id="randomize">Randomize</button>
+        <button id="abA">Store A</button>
+        <button id="abB">Store B</button>
+        <button id="abToggle">A / B</button>
+        <button id="resetAll" class="danger">Reset All</button>
+      </div>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+  </div>
+
+  <div class="page" data-page="docs"><div class="docs" id="docsContent"></div></div>
+</main>
+<footer><span>Grrrrrrrain</span><span id="status">ready</span></footer>
+
+<div class="modal-bg" id="modalBg"><div class="modal">
+  <h4 id="modalTitle">Preset name</h4>
+  <input type="text" id="modalInput" placeholder="my preset">
+  <div class="row"><button id="modalCancel">Cancel</button><button id="modalOk" class="primary">OK</button></div>
+</div></div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+
+const pages = ["core","playback","effects","modulation","output","presets","docs"];
+const nav = $("nav");
+pages.forEach(p => {
+  const b = document.createElement("button");
+  b.textContent = p;
+  b.onclick = () => showPage(p);
+  nav.appendChild(b);
+});
+function showPage(p){
+  document.querySelectorAll(".page").forEach(el => el.classList.toggle("active", el.dataset.page === p));
+  nav.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.textContent === p));
+}
+showPage("core");
+
+let ctx = null, buffer = null, running = false, timer = null, nextT = 0;
+let activeGrains = 0;
+let posManual = 0, posAuto = 0;
+let scrubbing = false;
+let nodes = null;
+
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+function parseWav(arrayBuffer){
+  const dv = new DataView(arrayBuffer);
+  const tag = (o) => String.fromCharCode(dv.getUint8(o), dv.getUint8(o+1), dv.getUint8(o+2), dv.getUint8(o+3));
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("Not a WAV file");
+
+  let pos = 12, fmt = null, dataOffset = -1, dataLen = 0;
+  while (pos + 8 <= dv.byteLength){
+    const id = tag(pos);
+    const size = dv.getUint32(pos + 4, true);
+    if (id === "fmt "){
+      fmt = {
+        format: dv.getUint16(pos + 8, true),
+        channels: dv.getUint16(pos + 10, true),
+        sampleRate: dv.getUint32(pos + 12, true),
+        byteRate: dv.getUint32(pos + 16, true),
+        blockAlign: dv.getUint16(pos + 20, true),
+        bitsPerSample: dv.getUint16(pos + 22, true)
+      };
+    } else if (id === "data"){
+      dataOffset = pos + 8;
+      dataLen = size;
+      break;
+    }
+    pos += 8 + size + (size & 1);
+  }
+  if (!fmt || dataOffset < 0) throw new Error("WAV: missing fmt/data");
+
+  const { format, channels, sampleRate, bitsPerSample } = fmt;
+  const isFloat = format === 3;
+  const isPCM = format === 1 || format === 0xFFFE;
+  if (!isPCM && !isFloat) throw new Error("WAV: unsupported format " + format);
+  if (channels < 1 || channels > 8) throw new Error("WAV: unsupported channels " + channels);
+
+  const bytesPerSample = bitsPerSample / 8;
+  const frames = Math.floor(dataLen / (bytesPerSample * channels));
+  const targetRate = Math.max(sampleRate, 8000);
+  const ratio = targetRate / sampleRate;
+  const outFrames = Math.max(1, Math.floor(frames * ratio));
+
+  const out = new AudioBuffer({ length: outFrames, numberOfChannels: channels, sampleRate: targetRate });
+  const chans = [];
+  for (let c = 0; c < channels; c++) chans.push(new Float32Array(frames));
+  let off = dataOffset;
+  for (let i = 0; i < frames; i++){
+    for (let c = 0; c < channels; c++){
+      let v;
+      if (bitsPerSample === 16) v = dv.getInt16(off, true) / 32768;
+      else if (bitsPerSample === 24){
+        const b0 = dv.getUint8(off), b1 = dv.getUint8(off+1), b2 = dv.getInt8(off+2);
+        v = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+      } else if (bitsPerSample === 32) {
+        v = isFloat ? dv.getFloat32(off, true) : dv.getInt32(off, true) / 2147483648;
+      } else if (bitsPerSample === 8) v = (dv.getUint8(off) - 128) / 128;
+      else throw new Error("WAV: unsupported bit depth " + bitsPerSample);
+      chans[c][i] = v;
+      off += bytesPerSample;
+    }
+  }
+  if (ratio === 1){
+    for (let c = 0; c < channels; c++) out.copyToChannel(chans[c], c);
+  } else {
+    for (let c = 0; c < channels; c++){
+      const src = chans[c], dst = out.getChannelData(c);
+      for (let i = 0; i < outFrames; i++){
+        const s = i / ratio;
+        const i0 = Math.floor(s), i1 = Math.min(frames - 1, i0 + 1);
+        const t = s - i0;
+        dst[i] = src[i0] * (1 - t) + src[i1] * t;
+      }
+    }
+  }
+  return out;
+}
+
+function makeImpulse(seconds, sr){
+  const rate = sr || 48000;
+  const len = Math.floor(rate * seconds);
+  const buf = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: rate });
+  for (let ch = 0; ch < 2; ch++){
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++){
+      const t = i/len;
+      d[i] = (Math.random()*2-1) * Math.pow(1-t, 2.5);
+    }
+  }
+  return buf;
+}
+function makeDistCurve(drive){
+  const n = 1024, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    const x = (i/(n-1))*2 - 1;
+    curve[i] = Math.tanh(x * drive);
+  }
+  return curve;
+}
+function makeLimiterCurve(){
+  const n = 1024, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    const x = (i/(n-1))*2 - 1;
+    curve[i] = Math.tanh(x);
+  }
+  return curve;
+}
+function applyWidth(g){
+  const w = Number($("width").value)/100;
+  g.wL2.gain.value = 0.5 + 0.5*w;
+  g.wR2.gain.value = 0.5 + 0.5*w;
+}
+
+function buildGraph(c, dest){
+  const g = {};
+  g.ctx = c;
+  g.master = c.createGain(); g.master.gain.value = Number($("master").value)/100;
+  g.filter = c.createBiquadFilter();
+  g.filter.type = $("ftype").value;
+  g.filter.frequency.value = Number($("cut").value);
+  g.filter.Q.value = Number($("q").value);
+
+  g.dry = c.createGain(); g.dry.gain.value = 1 - Number($("rev").value)/100 * 0.6;
+  g.wet = c.createGain(); g.wet.gain.value = Number($("rev").value)/100;
+  g.conv = c.createConvolver(); g.conv.buffer = makeImpulse(Number($("revsize").value), c.sampleRate);
+
+  g.delay = c.createDelay(1.2); g.delay.delayTime.value = Number($("delt").value)/1000;
+  g.delayFb = c.createGain(); g.delayFb.gain.value = Number($("delf").value)/100;
+  g.delayWet = c.createGain(); g.delayWet.gain.value = Number($("del").value)/100;
+  g.delay.connect(g.delayFb).connect(g.delay);
+  g.delay.connect(g.delayWet);
+
+  g.dist = c.createWaveShaper(); g.dist.curve = makeDistCurve(Number($("drive").value)); g.dist.oversample = "2x";
+  g.distWet = c.createGain(); g.distWet.gain.value = Number($("dist").value)/100;
+
+  g.eqL = c.createBiquadFilter(); g.eqL.type="lowshelf"; g.eqL.frequency.value=200; g.eqL.gain.value=Number($("eql").value);
+  g.eqM = c.createBiquadFilter(); g.eqM.type="peaking"; g.eqM.frequency.value=1000; g.eqM.Q.value=1; g.eqM.gain.value=Number($("eqm").value);
+  g.eqH = c.createBiquadFilter(); g.eqH.type="highshelf"; g.eqH.frequency.value=4000; g.eqH.gain.value=Number($("eqh").value);
+
+  g.comp = c.createDynamicsCompressor();
+  g.comp.threshold.value = Number($("cth").value);
+  g.comp.ratio.value = Number($("crat").value);
+  g.comp.attack.value = Number($("cat").value)/1000;
+  g.comp.release.value = Number($("cre").value)/1000;
+
+  g.lim = c.createWaveShaper(); g.lim.curve = makeLimiterCurve(); g.lim.oversample = "2x";
+
+  g.splitter = c.createChannelSplitter(2);
+  g.merger = c.createChannelMerger(2);
+  g.wL = c.createGain(); g.wR = c.createGain();
+  g.wL2 = c.createGain(); g.wR2 = c.createGain();
+
+  g.filter.connect(g.dry).connect(g.master);
+  g.filter.connect(g.conv).connect(g.wet).connect(g.master);
+  g.filter.connect(g.delay).connect(g.delayWet).connect(g.master);
+  g.filter.connect(g.dist).connect(g.distWet).connect(g.master);
+
+  g.filter.connect(g.eqL).connect(g.eqM).connect(g.eqH).connect(g.comp).connect(g.lim).connect(g.splitter);
+  g.splitter.connect(g.wL, 0); g.splitter.connect(g.wR, 1);
+  g.wL.connect(g.wL2); g.wR.connect(g.wR2);
+  g.wL2.connect(g.merger, 0, 0); g.wR2.connect(g.merger, 0, 1);
+  g.merger.connect(g.master);
+  g.master.connect(dest || c.destination);
+  applyWidth(g);
+  return g;
+}
+
+function bind(id, fmt){
+  const el = $(id), out = $("v" + id[0].toUpperCase() + id.slice(1));
+  if (!el || !out) return;
+  const upd = () => { out.textContent = fmt(el.value); };
+  el.addEventListener("input", upd); upd();
+}
+bind("size", v => v + " ms"); bind("dens", v => v + " /s"); bind("pos", v => v + " %");
+bind("pitch", v => (v > 0 ? "+" : "") + v + " st"); bind("jit", v => v + " %");
+bind("pj", v => v + " st"); bind("pan", v => v); bind("ov", v => Number(v).toFixed(2) + " x");
+bind("gc", v => v); bind("ts", v => Number(v).toFixed(2) + " x"); bind("pr", v => Number(v).toFixed(2) + " x");
+bind("ss", v => v + " s"); bind("cut", v => v + " Hz"); bind("q", v => v);
+bind("rev", v => v + " %"); bind("revsize", v => Number(v).toFixed(1) + " s"); bind("revpre", v => v + " ms");
+bind("del", v => v + " %"); bind("delt", v => v + " ms"); bind("delf", v => v + " %");
+bind("cho", v => v + " %"); bind("chor", v => v + " Hz"); bind("chod", v => v + " ms");
+bind("dist", v => v + " %"); bind("drive", v => v);
+bind("eql", v => v + " dB"); bind("eqm", v => v + " dB"); bind("eqh", v => v + " dB");
+bind("cth", v => v + " dB"); bind("crat", v => v); bind("cat", v => v + " ms"); bind("cre", v => v + " ms");
+bind("width", v => v + " %"); bind("lfor", v => Number(v).toFixed(2) + " Hz"); bind("lfod", v => v + " %");
+bind("rnd", v => v + " %"); bind("rndr", v => v + " Hz");
+bind("enva", v => v + " ms"); bind("envd", v => v + " ms"); bind("envs", v => v + " %"); bind("envr", v => v + " ms");
+bind("master", v => v + " %"); bind("dur", v => Number(v).toFixed(1) + " s");
+
+const drop = $("drop"), fileInput = $("file");
+drop.onclick = () => fileInput.click();
+fileInput.onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("hover"); };
+drop.ondragleave = () => drop.classList.remove("hover");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("hover"); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); };
+
+async function loadFile(f){
+  if (!f.type.startsWith("audio/") && !/\.wav$/i.test(f.name)) { alert("Audio file required"); return; }
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === "suspended") { try { await ctx.resume(); } catch(_){} }
+  try {
+    const arr = await f.arrayBuffer();
+    let decoded = null;
+    try {
+      decoded = await new Promise((resolve, reject) => {
+        ctx.decodeAudioData(arr.slice(0), resolve, reject);
+      });
+    } catch (e1){
+      const isWav = arr.byteLength > 12 && new TextDecoder().decode(new Uint8Array(arr, 0, 4)) === "RIFF";
+      if (isWav){
+        console.warn("decodeAudioData failed, trying manual WAV parse:", e1);
+        decoded = parseWav(arr);
+      } else {
+        throw e1;
+      }
+    }
+    buffer = decoded;
+    drop.textContent = "✓ " + f.name + " (" + buffer.duration.toFixed(1) + " s, " + buffer.sampleRate + " Hz)";
+    drop.classList.add("loaded");
+    $("playBtn").disabled = false;
+    $("renderBtn").disabled = false;
+    $("waveInfo").innerHTML = "<b>" + f.name + "</b> — " + buffer.duration.toFixed(1) + " s";
+    drawWave();
+    if (!nodes) nodes = buildGraph(ctx);
+    setStatus("loaded " + f.name);
+  } catch (err){
+    console.error("decode error:", err);
+    alert("Decode failed: " + (err && err.message ? err.message : err));
+  }
+}
+
+const wave = $("wave"), wctx = wave.getContext("2d");
+function drawWave(){
+  wctx.fillStyle = "#101010"; wctx.fillRect(0,0,wave.width,wave.height);
+  if (!buffer) return;
+  const data = buffer.getChannelData(0);
+  const step = Math.max(1, Math.floor(data.length / wave.width));
+  wctx.strokeStyle = "#b8ff3c"; wctx.lineWidth = 1;
+  wctx.beginPath();
+  for (let x = 0; x < wave.width; x++){
+    let min = 1, max = -1;
+    for (let i = 0; i < step; i++){
+      const v = data[x*step + i] || 0;
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const y1 = (1 - max) * wave.height/2;
+    const y2 = (1 - min) * wave.height/2;
+    wctx.moveTo(x, y1); wctx.lineTo(x, y2);
+  }
+  wctx.stroke();
+}
+function canvasToPos(e){
+  const r = wave.getBoundingClientRect();
+  const x = clamp(e.clientX - r.left, 0, r.width);
+  return x / r.width;
+}
+function setPos(p){
+  posManual = p; posAuto = p;
+  $("pos").value = p*100;
+  $("vPos").textContent = (p*100).toFixed(0) + " %";
+}
+wave.addEventListener("pointerdown", e => {
+  if (!buffer) return;
+  scrubbing = true; wave.setPointerCapture(e.pointerId); setPos(canvasToPos(e));
+});
+wave.addEventListener("pointermove", e => { if (scrubbing) setPos(canvasToPos(e)); });
+wave.addEventListener("pointerup", e => { scrubbing = false; try { wave.releasePointerCapture(e.pointerId); } catch(_){} });
+$("pos").addEventListener("input", e => { posManual = Number(e.target.value)/100; posAuto = posManual; });
+
+function lfoValue(t, rate, waveType){
+  const p = (t * rate) % 1;
+  if (waveType === "sine") return Math.sin(p * Math.PI * 2);
+  if (waveType === "tri") return 4 * Math.abs(p - 0.5) - 1;
+  if (waveType === "saw") return 2 * p - 1;
+  if (waveType === "square") return p < 0.5 ? 1 : -1;
+  return 0;
+}
+function modParam(name, base){
+  if (!$("lfo").checked) return base;
+  if ($("lfotarget").value !== name) return base;
+  const rate = Number($("lfor").value);
+  const depth = Number($("lfod").value)/100;
+  const v = lfoValue(ctx.currentTime, rate, $("lfowave").value);
+  return base * (1 + v * depth);
+}
+
+const windowFuncs = {
+  linear: () => 1,
+  hann: t => 0.5*(1 - Math.cos(2*Math.PI*t)),
+  tri: t => 1 - Math.abs(2*t - 1)
+};
+
+function spawnGrain(t){
+  if (!buffer || !nodes) return;
+  if (activeGrains >= Number($("gc").value)) return;
+
+  const sizeSec = modParam("size", Number($("size").value)) / 1000;
+  const pitchSemis = modParam("pitch", Number($("pitch").value));
+  const pj = Number($("pj").value);
+  const jit = Number($("jit").value)/100;
+
+  const basePos = $("freeze").checked ? posManual : ($("autoscan").checked ? posAuto : posManual);
+  const p = clamp(basePos + (Math.random()*2 - 1) * jit, 0, 1);
+  const offset = p * Math.max(0, buffer.duration - sizeSec);
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const semis = pitchSemis + (Math.random()*2-1) * pj;
+  let rate = Math.pow(2, semis/12) * Number($("pr").value) * Number($("ts").value);
+  const dir = $("dir").value;
+  if (dir === "rev" || (dir === "rand" && Math.random() < 0.5)) rate *= -1;
+  src.playbackRate.value = rate;
+
+  const env = ctx.createGain();
+  const wf = windowFuncs[$("win").value] || windowFuncs.hann;
+  const steps = 10;
+  env.gain.setValueAtTime(0, t);
+  for (let i = 1; i <= steps; i++){
+    const tt = i/steps;
+    env.gain.linearRampToValueAtTime(wf(tt), t + sizeSec*tt);
+  }
+  env.gain.setValueAtTime(0, t + sizeSec);
+
+  const pan = ctx.createStereoPanner();
+  pan.pan.value = modParam("pan", Number($("pan").value));
+
+  src.connect(env).connect(pan).connect(nodes.filter);
+
+  activeGrains++;
+  src.onended = () => { activeGrains--; };
+  try { src.start(t, offset, sizeSec + 0.02); src.stop(t + sizeSec + 0.03); }
+  catch(_){ activeGrains--; }
+}
+
+function schedule(){
+  if (!running || !ctx) return;
+  const now = ctx.currentTime;
+  const dens = modParam("dens", Number($("dens").value));
+  const overlap = Number($("ov").value);
+  const interval = (1 / dens) / overlap;
+  while (nextT < now + 0.12){
+    spawnGrain(nextT);
+    const mode = $("spawn").value;
+    if (mode === "rand") nextT += interval * (0.5 + Math.random());
+    else if (mode === "poisson") nextT += -Math.log(Math.random()) * interval;
+    else nextT += interval;
+  }
+}
+
+function start(){
+  if (!buffer) return;
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  if (!nodes) nodes = buildGraph(ctx);
+  running = true;
+  nextT = ctx.currentTime + 0.05;
+  timer = setInterval(schedule, 25);
+  $("playBtn").textContent = "■ Stop";
+  $("playBtn").classList.add("on");
+  setStatus("playing");
+}
+function stop(){
+  running = false;
+  clearInterval(timer); timer = null;
+  $("playBtn").textContent = "▶ Play";
+  $("playBtn").classList.remove("on");
+  setStatus("stopped");
+}
+$("playBtn").onclick = () => running ? stop() : start();
+
+let lastT = performance.now();
+function tick(now){
+  const dt = (now - lastT)/1000; lastT = now;
+  if ($("autoscan").checked && buffer){
+    const speed = Number($("ss").value);
+    posAuto += dt / speed;
+    if (posAuto > 1) posAuto = 0;
+    if (!scrubbing){
+      $("pos").value = posAuto * 100;
+      $("vPos").textContent = (posAuto*100).toFixed(0) + " %";
+    }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function updateNodes(){
+  if (!nodes) return;
+  const g = nodes;
+  g.filter.type = $("ftype").value;
+  g.filter.frequency.value = Number($("cut").value);
+  g.filter.Q.value = Number($("q").value);
+  const mix = Number($("rev").value)/100;
+  g.wet.gain.value = mix;
+  g.dry.gain.value = 1 - mix*0.6;
+  g.delay.delayTime.value = Number($("delt").value)/1000;
+  g.delayFb.gain.value = Number($("delf").value)/100;
+  g.delayWet.gain.value = Number($("del").value)/100;
+  g.dist.curve = makeDistCurve(Number($("drive").value));
+  g.distWet.gain.value = Number($("dist").value)/100;
+  g.eqL.gain.value = Number($("eql").value);
+  g.eqM.gain.value = Number($("eqm").value);
+  g.eqH.gain.value = Number($("eqh").value);
+  g.comp.threshold.value = Number($("cth").value);
+  g.comp.ratio.value = Number($("crat").value);
+  g.comp.attack.value = Number($("cat").value)/1000;
+  g.comp.release.value = Number($("cre").value)/1000;
+  g.master.gain.value = Number($("master").value)/100;
+  applyWidth(g);
+}
+["ftype","cut","q","rev","revsize","revpre","del","delt","delf","cho","chor","chod","dist","drive","eql","eqm","eqh","cth","crat","cat","cre","lim","width","master","outmode"].forEach(id => {
+  const el = $(id); if (el) el.addEventListener("input", updateNodes);
+});
+
+$("renderBtn").onclick = async () => {
+  if (!buffer) return;
+  setStatus("rendering...");
+  $("renderBtn").disabled = true;
+  try {
+    const sr = Number($("srate").value);
+    const durSec = Number($("dur").value);
+    const len = Math.ceil(sr * durSec);
+    const off = new OfflineAudioContext(2, len, sr);
+    const savedCtx = ctx; ctx = off;
+    const g = buildGraph(off, off.destination);
+    const dens = Number($("dens").value);
+    const overlap = Number($("ov").value);
+    const interval = (1/dens)/overlap;
+    const sizeSec = Number($("size").value)/1000;
+    const jit = Number($("jit").value)/100;
+    const pj = Number($("pj").value);
+    let t = 0.02;
+    while (t < durSec - 0.05){
+      const p = clamp(posManual + (Math.random()*2-1) * jit, 0, 1);
+      const offset = p * Math.max(0, buffer.duration - sizeSec);
+      const src = off.createBufferSource(); src.buffer = buffer;
+      const semis = Number($("pitch").value) + (Math.random()*2-1) * pj;
+      src.playbackRate.value = Math.pow(2, semis/12) * Number($("pr").value) * Number($("ts").value);
+      const env = off.createGain();
+      const wf = windowFuncs[$("win").value] || windowFuncs.hann;
+      env.gain.setValueAtTime(0, t);
+      for (let i = 1; i <= 10; i++){ const tt=i/10; env.gain.linearRampToValueAtTime(wf(tt), t + sizeSec*tt); }
+      env.gain.setValueAtTime(0, t + sizeSec);
+      const pan = off.createStereoPanner(); pan.pan.value = Number($("pan").value);
+      src.connect(env).connect(pan).connect(g.filter);
+      src.start(t, offset, sizeSec + 0.02); src.stop(t + sizeSec + 0.03);
+      t += interval;
+    }
+    const rendered = await off.startRendering();
+    const wav = encodeWAV(rendered, Number($("bdepth").value), $("outmode").value === "mono");
+    const blob = new Blob([wav], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "grrrrrrrain-" + Date.now() + ".wav"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    ctx = savedCtx;
+    setStatus("exported WAV");
+  } catch (err){
+    console.error(err); setStatus("render failed"); alert("Render failed: " + err.message);
+  }
+  $("renderBtn").disabled = false;
+};
+
+function encodeWAV(audioBuffer, bitDepth, mono){
+  const numCh = mono ? 1 : Math.min(2, audioBuffer.numberOfChannels);
+  const sr = audioBuffer.sampleRate;
+  const len = audioBuffer.length;
+  const bytesPerSample = bitDepth / 8;
+  const blockAlign = numCh * bytesPerSample;
+  const dataSize = len * blockAlign;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const dv = new DataView(buf);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o+i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF"); dv.setUint32(4, 36 + dataSize, true); writeStr(8, "WAVE");
+  writeStr(12, "fmt "); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, numCh, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * blockAlign, true);
+  dv.setUint16(32, blockAlign, true); dv.setUint16(34, bitDepth, true);
+  writeStr(36, "data"); dv.setUint32(40, dataSize, true);
+  const chans = [];
+  for (let c = 0; c < numCh; c++) chans.push(audioBuffer.getChannelData(c));
+  let offset = 44;
+  for (let i = 0; i < len; i++){
+    let sample = 0;
+    for (let c = 0; c < numCh; c++) sample += chans[c][i];
+    if (mono) sample /= audioBuffer.numberOfChannels;
+    sample = clamp(sample, -1, 1);
+    if (bitDepth === 16){
+      dv.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      offset += 2;
+    } else {
+      const v = Math.round(sample * 0x7FFFFF);
+      dv.setUint8(offset, v & 0xFF);
+      dv.setUint8(offset+1, (v >> 8) & 0xFF);
+      dv.setUint8(offset+2, (v >> 16) & 0xFF);
+      offset += 3;
+    }
+  }
+  return buf;
+}
+
+const PRESET_KEY = "granular.presets.v1";
+const CONTROL_IDS = ["size","dens","pos","jit","pitch","pj","pan","win","ov","dir","spawn","gc","freeze","loop","ts","pr","autoscan","ss","ftype","cut","q","rev","revsize","revpre","del","delt","delf","cho","chor","chod","dist","drive","eql","eqm","eqh","cth","crat","cat","cre","lim","width","lfo","lfotarget","lfowave","lfor","lfod","rndmod","rnd","rndr","enva","envd","envs","envr","master","outmode","srate","bdepth","dur"];
+
+function getParams(){
+  const o = {};
+  CONTROL_IDS.forEach(id => {
+    const el = $(id); if (!el) return;
+    o[id] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  return o;
+}
+function setParams(o){
+  CONTROL_IDS.forEach(id => {
+    const el = $(id); if (!el || !(id in o)) return;
+    if (el.type === "checkbox") el.checked = !!o[id];
+    else el.value = o[id];
+    el.dispatchEvent(new Event("input"));
+  });
+  updateNodes();
+}
+function loadPresets(){ try { return JSON.parse(localStorage.getItem(PRESET_KEY) || "{}"); } catch(_){ return {}; } }
+function savePresets(p){ localStorage.setItem(PRESET_KEY, JSON.stringify(p)); }
+function renderPresetList(){
+  const list = $("presetList"); list.innerHTML = "";
+  const presets = loadPresets();
+  Object.keys(presets).forEach(name => {
+    const chip = document.createElement("div"); chip.className = "preset-chip";
+    const nm = document.createElement("span"); nm.textContent = name;
+    nm.onclick = () => { setParams(presets[name]); setStatus("loaded preset: " + name); };
+    const del = document.createElement("span"); del.className = "del"; del.textContent = "×";
+    del.onclick = e => { e.stopPropagation(); const p = loadPresets(); delete p[name]; savePresets(p); renderPresetList(); };
+    chip.appendChild(nm); chip.appendChild(del); list.appendChild(chip);
+  });
+}
+renderPresetList();
+
+let modalResolve = null;
+function askName(title, def){
+  return new Promise(res => {
+    $("modalTitle").textContent = title;
+    $("modalInput").value = def || "";
+    $("modalBg").classList.add("show");
+    $("modalInput").focus();
+    modalResolve = res;
+  });
+}
+$("modalOk").onclick = () => { $("modalBg").classList.remove("show"); modalResolve && modalResolve($("modalInput").value.trim() || "preset"); modalResolve = null; };
+$("modalCancel").onclick = () => { $("modalBg").classList.remove("show"); modalResolve && modalResolve(null); modalResolve = null; };
+$("modalInput").addEventListener("keydown", e => { if (e.key === "Enter") $("modalOk").click(); });
+
+$("savePreset").onclick = async () => {
+  const name = await askName("Preset name", "preset " + Object.keys(loadPresets()).length);
+  if (!name) return;
+  const p = loadPresets(); p[name] = getParams(); savePresets(p); renderPresetList();
+  setStatus("saved preset: " + name);
+};
+$("exportPreset").onclick = () => {
+  const blob = new Blob([JSON.stringify(getParams(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "grrrrrrrain-preset.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+};
+$("importPreset").onclick = () => $("importFile").click();
+$("importFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { setParams(JSON.parse(r.result)); setStatus("imported preset"); } catch(_) { alert("Invalid JSON"); } };
+  r.readAsText(f);
+};
+$("randomize").onclick = () => {
+  CONTROL_IDS.forEach(id => {
+    const el = $(id); if (!el || el.type === "checkbox") return;
+    if (el.type === "range"){
+      const min = Number(el.min), max = Number(el.max);
+      el.value = (min + Math.random() * (max - min)).toFixed(2);
+      el.dispatchEvent(new Event("input"));
+    } else if (el.tagName === "SELECT"){
+      el.selectedIndex = Math.floor(Math.random() * el.options.length);
+      el.dispatchEvent(new Event("change"));
+    }
+  });
+  updateNodes(); setStatus("randomized");
+};
+$("resetAll").onclick = () => {
+  if (!confirm("Reset all parameters?")) return;
+  CONTROL_IDS.forEach(id => {
+    const el = $(id); if (!el) return;
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.type === "range" || el.tagName === "SELECT") el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input"));
+  });
+  updateNodes(); setStatus("reset");
+};
+
+let abA = null, abB = null, abCurrent = "A";
+$("abA").onclick = () => { abA = getParams(); setStatus("stored A"); };
+$("abB").onclick = () => { abB = getParams(); setStatus("stored B"); };
+$("abToggle").onclick = () => {
+  if (!abA || !abB) { setStatus("store A and B first"); return; }
+  abCurrent = abCurrent === "A" ? "B" : "A";
+  setParams(abCurrent === "A" ? abA : abB);
+  setStatus("switched to " + abCurrent);
+};
+
+let midiAccess = null;
+$("midi").onchange = async e => {
+  if (e.target.checked){
+    if (!navigator.requestMIDIAccess){ $("midiStatus").textContent = "Not supported in this browser"; e.target.checked = false; return; }
+    try {
+      midiAccess = await navigator.requestMIDIAccess();
+      $("midiStatus").textContent = "MIDI enabled — send CC";
+      midiAccess.inputs.forEach(inp => { inp.onmidimessage = onMidi; });
+    } catch(err){ $("midiStatus").textContent = "MIDI denied"; e.target.checked = false; }
+  } else {
+    $("midiStatus").textContent = "Not enabled";
+    if (midiAccess) midiAccess.inputs.forEach(inp => { inp.onmidimessage = null; });
+    midiAccess = null;
+  }
+};
+function onMidi(msg){
+  const [status, data1, data2] = msg.data;
+  const type = status & 0xF0;
+  if (type === 0xB0 && data2 !== undefined){
+    const cc = data1, val = data2 / 127;
+    if (cc === 1) setPos(val);
+    else if (cc === 2) { $("pitch").value = -24 + val*48; $("pitch").dispatchEvent(new Event("input")); }
+    else if (cc === 3) { $("dens").value = 1 + val*119; $("dens").dispatchEvent(new Event("input")); }
+    else if (cc === 4) { $("cut").value = 100 + val*19900; $("cut").dispatchEvent(new Event("input")); updateNodes(); }
+    $("midiStatus").textContent = "CC" + cc + " = " + Math.round(val*100) + "%";
+  }
+}
+
+function setStatus(s){ $("status").textContent = s; }
+
+const DOCS = {
+  "Granular Core": [
+    ["Grain Size","Length of one grain window (ms)."],
+    ["Density","Grains per second."],
+    ["Position","Playhead position in the buffer (0–100%)."],
+    ["Position Jitter","Random offset per grain."],
+    ["Pitch","Transposition in semitones."],
+    ["Pitch Jitter","Random pitch spread per grain."],
+    ["Pan","Stereo position."],
+    ["Window Shape","Grain envelope: Linear / Hann / Triangular."],
+    ["Overlap","Grain overlap multiplier."],
+    ["Direction","Forward / Reverse / Random."],
+    ["Spawn Mode","Regular / Random / Poisson."],
+    ["Grain Count","Maximum number of active grains."],
+    ["Freeze","Hold the position; grains keep playing."],
+    ["Buffer Loop","Loop the buffer."]
+  ],
+  "Playback & Transport": [
+    ["Time Stretch","Scales grain timing."],
+    ["Playback Rate","Read speed (affects pitch)."],
+    ["Auto-Scan","Slowly moves the position across the file."],
+    ["Scan Speed","Seconds per full pass."],
+    ["Scrubbing","Drag on the waveform to set the position."]
+  ],
+  "Effects": [
+    ["Filter Type","Lowpass / Highpass / Bandpass."],
+    ["Cutoff","Filter cutoff frequency."],
+    ["Resonance","Filter Q."],
+    ["Reverb Mix","Wet/dry mix."],
+    ["Reverb Size","Impulse length."],
+    ["Pre-delay","Delay before reverb."],
+    ["Delay Mix","Delay wet level."],
+    ["Delay Time","Delay time."],
+    ["Delay Feedback","Delay feedback."],
+    ["Chorus","Delay modulation."],
+    ["Distortion","Waveshaper distortion."],
+    ["EQ","3-band equalizer."],
+    ["Compressor","Dynamics processing."],
+    ["Limiter","Peak limiter."],
+    ["Stereo Width","Stereo image width."]
+  ],
+  "Modulation": [
+    ["LFO","Low-frequency oscillator."],
+    ["LFO Target","Position / Pitch / Pan / Density / Grain Size / Cutoff."],
+    ["LFO Waveform","Sine / Triangle / Saw / Square."],
+    ["LFO Rate","LFO frequency."],
+    ["LFO Depth","Modulation depth."],
+    ["Random Modulation","Random parameter modulation."],
+    ["Envelope","Master ADSR."]
+  ],
+  "Output & Recording": [
+    ["Master Gain","Output level."],
+    ["Output Mode","Stereo / Mono."],
+    ["Sample Rate","WAV export sample rate."],
+    ["Bit Depth","16-bit / 24-bit PCM."],
+    ["Duration","Offline render length."],
+    ["Export WAV","Offline render to WAV."],
+    ["MIDI Learn","MIDI CC binding (Chrome/Edge)."]
+  ],
+  "Presets & Session": [
+    ["Save Preset","Store current settings in localStorage."],
+    ["Export JSON","Download a preset file."],
+    ["Import JSON","Load a preset from a file."],
+    ["Randomize","Randomize all parameters."],
+    ["Store A / B","Two parameter sets for comparison."],
+    ["Reset All","Reset to defaults."]
+  ]
+};
+function renderDocs(){
+  const c = $("docsContent");
+  let html = "<p>Granular synthesizer. All parameters are live.</p>";
+  Object.keys(DOCS).forEach(group => {
+    html += "<h2>" + group + "</h2><table><tr><th>Term</th><th>Description</th></tr>";
+    DOCS[group].forEach(([term, desc]) => {
+      html += "<tr><td>" + term + "</td><td class='ru'>" + desc + "</td></tr>";
+    });
+    html += "</table>";
+  });
+  c.innerHTML = html;
+}
+renderDocs();
+
+document.addEventListener("pointerdown", () => { if (ctx && ctx.state === "suspended") ctx.resume(); }, { once: true });
+})();
+</script>
+</body>
+</html>
